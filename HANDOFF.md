@@ -1,3 +1,30 @@
+# Handoff, 2026-12-25: December feedback, five items done and deployed
+
+From Tarmo's and Maria's mails (15 and 17 December) and the review page
+https://claude.ai/artifact/GbmTmwZ8ecwuPiQ8xXWWd4 . Plan: plans/plan-eccm-feedback-2026-12.md; asks verbatim in
+BACKLOG.md (2026-12-25). Commit ba662b3, migrations 0021 (event contact) and 0022 (funders) applied to production,
+deployed 2784c2a8; `/` and `/et/sundmused` answer 200 and carry both funder logos.
+
+- **Copy an event**: Kopeeri/Copy beside Muuda and a column in /edit/events; `/edit/events/new?from={id}`, the date
+  empty, saved as a draft, socials and credit notes copied; a taken slug gets the date, then -2, -3.
+- **Picture picker** in the event and news forms (a grid with search, pixel and file size); the "by file name"
+  field is gone; the upload says JPEG, PNG, WebP or GIF, 1920 px, 10 MB.
+- **Contact on each event**: optional phone and e-mail; none set shows 5565 5596 and info@eccm.ee.
+- **Funders**: Kultuuriministeerium and Kulka in the footer of every page, in their own row (sources in
+  public/partners/SOURCE.md).
+- **New logo from the event form**: "Upload a new logo" opens /edit/partners in a new tab; the picker refetches
+  `/edit/partners.json` when the form's tab is visible again.
+
+Open:
+- **Articles** (item 4): an article as a kind of news, or Substack only. For Maria and Tarmo.
+- **Menu** (item 5): option A (five flat items) to Maria. The menu is editable at /edit/pages and /edit/layout, so
+  Maria can do it herself; proposed first, not yet agreed: up and down order arrows on /edit/layout (today a page
+  joins the end when ticked). Open calls as a news tag later. Ask before building.
+- **Tell VÄIN** (item 7): a checkbox on publish sending a notice through v2in, or notices from the events feed.
+  To discuss; goes with v2in's notify route.
+- **App Store address** from Tarmo: replaces the TestFlight link in eccm.ee's page texts (/edit/pages).
+- **QR poster for U:'s concert on 29 December**: Tarmo's offer, a team decision.
+
 # Handoff, 2026-11-20
 
 - **Schönberg series 2027 and 2028**: asked by the Estonian Arnold Schönberg Society as drafts.
