@@ -1,3 +1,11 @@
+# Owner to-do, 2026-12-25
+
+- Ask Maria: the menu (option A; she can do it at /edit/layout, order arrows built first if wanted), articles
+  (a kind of news, or Substack only), Tell VÄIN (a checkbox on publish, or notices from the events feed).
+- Replace the TestFlight link in eccm.ee's page texts (/edit/pages) with https://apps.apple.com/app/id6805212167 .
+- Tell Tarmo and Maria what is live: copy an event, the picture picker, the contact on each event, the funders in
+  the footer, the new-logo link.
+
 # Handoff, 2026-12-25 later: the picker and the footer, deployed
 
 - **Picture picker**: no border round a tile, the grid scrolls inside about two rows (22rem); a picked picture
