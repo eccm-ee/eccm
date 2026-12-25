@@ -1,3 +1,9 @@
+# Handoff, 2026-12-25 later: the picker and the footer, deployed
+
+- **Picture picker**: no border round a tile, the grid scrolls inside about two rows (22rem); a picked picture
+  ruled in the ink. **Footer logos** a quarter smaller (Tallinn and the two funders 3rem tall, Ulysses 3.4rem wide).
+  Commit e1e8d8c, deployed 68e52c18; eccm.ee's eccm.css carries it.
+
 # Handoff, 2026-12-25: December feedback, five items done and deployed
 
 From Tarmo's and Maria's mails (15 and 17 December) and the review page
