@@ -1,4 +1,4 @@
-# Owner to-do, 2026-12-25
+# What you need to do, 2026-12-25
 
 - Ask Maria: the menu (option A; she can do it at /edit/layout, order arrows built first if wanted), articles
   (a kind of news, or Substack only), Tell VÄIN (a checkbox on publish, or notices from the events feed).
