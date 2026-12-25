@@ -20,6 +20,8 @@ import { html, raw } from './html.mjs';
 import { page } from './chrome.mjs';
 import { dateShort, clock } from './dates.mjs';
 import { partnerPicker } from './partners.mjs';
+import { thumbImg } from './pic.mjs';
+import { CONTACT } from './event.mjs';
 
 // a blank credit block, the one the form shows when an event has none and the one Add credit adds
 export const BLANK_CREDIT = () => ({ role_key: '', label_et: '', label_en: '', people: '', orgs_et: '', orgs_en: '' });
@@ -93,27 +95,82 @@ const pictureScript = (read = true) => `${read ? `      const { read, contract }
       if (img.hasAttribute('data-read')) reading(img).catch(() => {});
       // a file dragged over the dropzone rules it in the ink until it is dropped or leaves, as on the partners page
       const zone = fig.closest('.drop'), on = () => zone.classList.add('over'), off = () => zone.classList.remove('over');
-      zone.addEventListener('dragenter', on); zone.addEventListener('dragleave', off); zone.addEventListener('drop', off);`;
+      zone.addEventListener('dragenter', on); zone.addEventListener('dragleave', off); zone.addEventListener('drop', off);
+      // the picker: the search hides the tiles whose name and titles do not hold every typed word, and a tile
+      // picked is shown in the dropzone at once, the picker closed and a file chosen before it let go
+      const picker = document.querySelector('.pic-picker'), search = picker.querySelector('.pic-search'), found = picker.querySelector('.pic-count');
+      const tiles = [...picker.querySelectorAll('.pic-grid > li')];
+      search.addEventListener('input', () => {
+        const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let n = 0;
+        for (const li of tiles) { const hit = !li.dataset.find || words.every((w) => li.dataset.find.includes(w)); li.hidden = !hit; if (hit && li.dataset.find) n++; }
+        found.textContent = words.length ? (n === 1 ? '1 picture found.' : n + ' pictures found.') : found.dataset.all;
+      });
+      search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      picker.addEventListener('change', async (e) => {
+        const r = e.target; if (r.name !== 'image_key') return;
+        file.value = ''; if (field) field.value = '';
+        const li = r.closest('li');
+        if (!r.value) { fig.hidden = true; img.removeAttribute('src'); out.textContent = ''; }
+        else {
+          img.src = '/' + r.value; img.width = +li.dataset.w; img.height = +li.dataset.h; fig.hidden = false;
+          out.textContent = li.dataset.say || '';
+          if (li.hasAttribute('data-read')) reading(img).catch(() => {});
+        }
+        picker.open = false;
+        picker.querySelector('summary').focus();
+      });`;
 const READ_PICTURE = pictureScript(true);
 export const PICTURE_ONLY = pictureScript(false);
 
 // the picture's dropzone, the event form's since 2026-09-30 and the news form's since 2026-11-13 (asked: "drop area
-// component"): the picture as it stands, the words, a file field over the whole zone and the name of one already
-// here; READ_PICTURE below is its script. pic: the media row shown or null; imageKey: the typed name
-// pick: false leaves out the field for a picture already here (the news, asked 2026-11-13: "Or one already here, by
-// file name - rm"); the picture the item has rides in a hidden field, and a tick takes it off
-export const pictureDrop = ({ pic, imageKey, media, err, read = true, pick = true }) => html`    <div class="drop drop-pic">
+// component"): the picture as it stands, the words and a file field over the whole zone; under it a line saying
+// what to upload, and the picker for a picture already here. READ_PICTURE above is its script. pic: the media row
+// shown or null; imageKey: the chosen name; media: every media row; uses: each media id's event and news titles
+export const UPLOAD_SAY = 'JPEG, PNG, WebP or GIF, at least 1920 px on the longest side, up to 10 MB.';
+export const pictureDrop = ({ pic, imageKey, media, uses = {}, err, read = true }) => html`    <div class="drop drop-pic">
       <figure class="edit-pic"${pic ? '' : raw(' hidden')}><img src="${pic ? `/${pic.key}` : ''}"${pic ? raw(` width="${pic.width}" height="${pic.height}"`) : ''} alt=""${read && pic && !pic.scheme ? raw(' data-read') : ''}><figcaption id="scheme-say">${read && pic && pic.scheme ? schemeSay(pic.scheme) : ''}</figcaption></figure>
       <div class="drop-words">
         <span class="drop-say">Drop a picture here or choose a file</span>
-        <span class="hint${err('image_file') ? ' err' : ''}">${err('image_file') || 'JPEG, PNG, WebP or GIF, up to 10 MB. The largest original there is.'}</span>
-        ${pick ? html`<label class="drop-key"><span class="hint${err('image_key') ? ' err' : ''}">${err('image_key') || 'Or one already here, by file name'}</span>
-          <input id="f-image" name="image_key" value="${imageKey}" list="media-keys" spellcheck="false"></label>
-        <datalist id="media-keys">${media.map((m) => html`<option value="${m.key}">`)}</datalist>` : html`<input type="hidden" name="image_key" value="${imageKey}">${imageKey ? html`<label class="drop-key"><input type="checkbox" name="image_remove" value="1"> Remove the picture</label>` : ''}`}
+        ${err('image_file') ? html`<span class="hint err">${err('image_file')}</span>` : ''}
       </div>
       <input class="drop-input" type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Picture file">
     </div>
+    <p class="hint drop-what">${UPLOAD_SAY}</p>
+    ${picturePicker({ media, imageKey, uses, err, read })}
     ${read ? raw('<input type="hidden" name="image_scheme" value="">') : ''}`;
+
+// the picker (asked by Tarmo and Maria in December 2026, plans/plan-eccm-feedback-2026-12.md section 2): every
+// picture as a tile, newest first, each a radio of the form's image_key, so a pick is the browser's own with or
+// without script and the script adds the search and shows the pick in the dropzone. A tile is the picture, the
+// file name, its pixel size and its file size where the row has one, and the events and news that use it.
+// the name as a person reads it: an upload's sha256 cut to ten, a seeded thumbnail without Joomla's ic_large_w900h600q100_
+const fileName = (key) => { const n = key.split('/').pop().replace(/^ic_(?:small|medium|large)_w\d+h\d+q\d+_/, ''); const m = /^([0-9a-f]{10})[0-9a-f]{54}(\.\w+)$/.exec(n); return m ? `${m[1]}…${m[2]}` : n; };
+export const fileSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const picturePicker = ({ media, imageKey, uses, err, read }) => {
+  const rows = [...media].sort((a, b) => b.id - a.id);
+  const all = rows.length === 1 ? '1 picture, newest first.' : `${rows.length} pictures, newest first.`;
+  return html`<details class="pic-picker"${err('image_key') ? raw(' open') : ''}>
+      <summary class="btn">Choose a picture already here</summary>
+      <div class="pic-picker-body">
+        <div class="field">
+          <label for="f-pic-search">Search by file name or event</label>
+          <input id="f-pic-search" class="pic-search" type="search" autocomplete="off" spellcheck="false">
+          <p class="hint${err('image_key') ? ' err' : ''} pic-count" data-all="${all}" aria-live="polite">${err('image_key') || all}</p>
+        </div>
+        <ul class="pic-grid">
+          <li><label class="pic-tile"><input type="radio" name="image_key" value=""${imageKey ? '' : raw(' checked')}><span class="pic-none">None</span><span class="pic-name">No picture</span></label></li>
+          ${rows.map((m) => { const titles = uses[m.id] || []; return html`<li data-find="${[m.key, ...titles].join(' ').toLowerCase()}" data-w="${m.width}" data-h="${m.height}"${read && m.scheme ? html` data-say="${schemeSay(m.scheme)}"` : ''}${read && !m.scheme ? raw(' data-read') : ''}><label class="pic-tile" title="${[m.key.split('/').pop(), ...titles].join('\n')}">
+            <input type="radio" name="image_key" value="${m.key}"${m.key === imageKey ? raw(' checked') : ''}>
+            ${thumbImg(m.key, m.width, m.height)}
+            <span class="pic-name">${fileName(m.key)}</span>
+            <span class="pic-meta">${m.width} × ${m.height} px${m.bytes ? `, ${fileSize(m.bytes)}` : ''}</span>
+            ${titles.length ? html`<span class="pic-meta pic-uses">${titles.slice(0, 2).join(', ')}${titles.length > 2 ? ` and ${titles.length - 2} more` : ''}</span>` : ''}
+          </label></li>`; })}
+        </ul>
+      </div>
+    </details>`;
+};
 
 // v: the form's values (src/editor.mjs, fromRows or parse); errors: [{ field,
 // msg }]; roles: the role table; media: the media table; saved: the row's
@@ -122,7 +179,8 @@ export const pictureDrop = ({ pic, imageKey, media, err, read = true, pick = tru
 // cancel: where Cancel goes, the event itself or the public list (src/editor.mjs)
 // partners: every logo, for the picker (src/render/partners.mjs)
 // series: the series table's rows, for the dropdown
-export const editorForm = ({ v, errors = [], roles, media, partners = [], series = [], cancel = '/et/sundmused' }) => {
+// uses: each media id's titles, for the picture picker (src/editor.mjs mediaUses)
+export const editorForm = ({ v, errors = [], roles, media, uses = {}, partners = [], series = [], cancel = '/et/sundmused' }) => {
   const err = (f) => (errors.find((e) => e.field === f) || {}).msg;
   const isNew = !v.id;
   const action = isNew ? '/edit/events/new' : `/edit/events/${v.id}`;
@@ -149,11 +207,13 @@ export const editorForm = ({ v, errors = [], roles, media, partners = [], series
         </div>
       </div>`;
   const body = html`  <h1>${title}</h1>
+  ${v.copy_of ? html`<p class="note">A copy of <a href="/edit/events/${v.copy_of}">${v.et.title || v.en.title}</a>. Set its date and time, then save. It is a draft until published.</p>` : ''}
   ${errors.length ? html`<div class="errors" role="alert"><p>Not saved. Fix these:</p><ul>${errors.map((e) => html`<li>${e.msg}</li>`)}</ul></div>` : ''}
 
   <form class="form form-wide" method="post" action="${action}" enctype="multipart/form-data">
     <input type="hidden" name="rev" value="${v.rev}">
     <input type="hidden" name="credit_count" value="${v.credits.length}">
+    ${v.copy_of ? html`<input type="hidden" name="copy_of" value="${v.copy_of}">` : ''}
     <!-- Publishing first, so a draft is the first thing an editor sees (asked 2026-11-06: "move publishing to top") -->
     <h2>Publishing</h2>
     <div class="fields">
@@ -171,7 +231,7 @@ export const editorForm = ({ v, errors = [], roles, media, partners = [], series
          upload"; one zone and the existing picture's name inside it since 2026-11-09: "is ita ll drop area? rm extra
          border arond the ui text then", "can it not be in upload area?"); the browser reads a chosen file with
          public/scheme.mjs and sends the scheme beside it, so the page takes the picture's colours from the first save -->
-    ${pictureDrop({ pic, imageKey, media, err })}
+    ${pictureDrop({ pic, imageKey, media, uses, err })}
     <div class="fields">
       <div class="field-row">
         ${field({ id: 'f-alt-et', label: 'Picture description, in Estonian', hint: 'What the picture shows, for a reader who cannot see it.', control: input('f-alt-et', 'alt_et', v.alt_et ?? pic?.alt_et ?? '') })}
@@ -196,6 +256,11 @@ export const editorForm = ({ v, errors = [], roles, media, partners = [], series
       ${field({ id: 'f-tickets', label: 'Tickets', err: err('ticket_url'), control: input('f-tickets', 'ticket_url', v.ticket_url, ' type="url" inputmode="url"') })}
       ${field({ id: 'f-website', label: 'Website', err: err('website_url'), control: input('f-website', 'website_url', v.website_url, ' type="url" inputmode="url"') })}
       ${seriesFields(v, err, series)}
+      <!-- the Ask row's contact (asked by Tarmo in December 2026: "email ja telefon, valikulised"); empty shows ECCM's -->
+      <div class="field-row">
+        ${field({ id: 'f-contact-phone', label: 'Contact phone', err: err('contact_phone'), hint: `Empty shows ECCM’s, ${CONTACT.phone}.`, control: input('f-contact-phone', 'contact_phone', v.contact_phone, ' type="tel" inputmode="tel" autocomplete="off"') })}
+        ${field({ id: 'f-contact-email', label: 'Contact e-mail', err: err('contact_email'), hint: `Empty shows ECCM’s, ${CONTACT.email}.`, control: input('f-contact-email', 'contact_email', v.contact_email, ' type="email" inputmode="email" autocomplete="off" spellcheck="false"') })}
+      </div>
     </div>
 
     <h2>Text</h2>
@@ -212,7 +277,7 @@ export const editorForm = ({ v, errors = [], roles, media, partners = [], series
     <!-- the logos under the credits, where the page shows them (asked 2026-11-07: "allow editing to pick from
          logos. make it a grid, multiple select") -->
     <h2>Partners</h2>
-    ${partnerPicker({ partners, selected: v.partners || [], version: v.partner_version || 'bw', label: 'Logos', err: err('partner') || err('partner_version') })}
+    ${partnerPicker({ partners, selected: v.partners || [], version: v.partner_version || 'bw', label: 'Logos', err: err('partner') || err('partner_version'), fresh: true })}
     <template id="credit-tpl">${credit(BLANK_CREDIT(), v.credits.length, '__i__')}</template>
     <script type="module">
 ${raw(SAME_HEIGHT)}

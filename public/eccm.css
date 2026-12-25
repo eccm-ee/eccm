@@ -261,14 +261,16 @@
      addresses, and the phone with the three links, which got their own column 2026-09-29 (asked as
      "move Telefon ... to separate col, like page links in footer"); the menu's column is its own width, since
      at an equal quarter "Andmekaitsetingimused" ran into the addresses (2026-11-09) */
-  .site-foot .cols { display: grid; grid-template-columns: minmax(0, 1fr) max-content repeat(2, minmax(0, 1fr)) auto; gap: var(--eccm-s-8); }
+  .site-foot .cols { display: grid; grid-template-columns: minmax(0, 1fr) max-content repeat(2, minmax(0, 1fr)); gap: var(--eccm-s-8); }
   .site-foot .two { display: grid; grid-template-columns: repeat(2, max-content); column-gap: var(--eccm-s-12); row-gap: var(--eccm-s-2); }
   .site-foot .contact p + p { margin-block-start: var(--eccm-s-3); }
   /* the logos at the end are partner rows since 2026-11-07 ("footer logos should use same system"), each
      the black-and-white file under the theme's invert (src/render/partners.mjs footerPartners); a logo with
      no hand-set rule below is 2.5rem tall at its own width, and more than fit wrap as a cluster */
   /* the cluster on the footer's top line, the logos centred on one another (asked 2026-11-08: "align logos to top in footer, centered towards each other") */
-  .site-foot .end { justify-self: end; align-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: var(--eccm-s-8); }
+  /* a row of their own under the columns at every width since the funders joined them (asked by Maria in December
+     2026: "kultuuriministeeriumi ja kulka logod"), since four marks in the last column crushed the copyright */
+  .site-foot .end { grid-column: 1 / -1; justify-self: start; align-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: var(--eccm-s-8); }
   .site-foot .partner { display: block; }
   .site-foot .partner img { display: block; block-size: 2.5rem; inline-size: auto; max-inline-size: 10rem; object-fit: contain; filter: var(--eccm-mark-filter); }
   /* the two seeded marks keep their hand-set sizes, named by partner.slug */
@@ -280,15 +282,17 @@
   .site-foot .partner-ulysses { --pw: 4.5rem; inline-size: var(--pw); margin-block-start: calc(4rem * -0.1355); }
   .site-foot .partner-tallinn { --pw: 4rem; inline-size: var(--pw); margin-block-start: calc(var(--pw) * -0.1355); margin-inline-end: calc(var(--pw) * -0.136); }
   .site-foot :is(.partner-ulysses, .partner-tallinn) img { inline-size: 100%; block-size: auto; max-inline-size: none; }
+  /* the Ministry of Culture's and Kultuurkapital's marks carry their names in small letters under or beside a
+     large figure, so they are as tall as Tallinn's ink, 4rem, where the general 2.5rem left the names unreadable;
+     their files are cut to the ink (public/partners/SOURCE.md), so no margin trims them */
+  .site-foot :is(.partner-kum, .partner-kulka) img { block-size: 4rem; max-inline-size: none; }
   /* between the phone and the desk the four columns do not fit, so the mark and the copyright take a row of their own */
   @media (min-width: 48rem) and (max-width: 64rem) {
     .site-foot .cols { grid-template-columns: max-content repeat(2, minmax(0, 1fr)); }
-    .site-foot .cols > :first-child, .site-foot .end { grid-column: 1 / -1; }
-    .site-foot .end { justify-self: start; }
+    .site-foot .cols > :first-child { grid-column: 1 / -1; }
   }
   @media (max-width: 48rem) {
     .site-foot .cols { grid-template-columns: minmax(0, 1fr); }
-    .site-foot .end { justify-self: start; }
     .site-foot .partner-tallinn { margin-inline: calc(var(--pw) * -0.136) 0; }
   }
   /* the wordmark's face, Instrument Sans medium at width 75 */
@@ -649,16 +653,34 @@
      the wider gap between blocks above it, so it reads as a heading and not as one more label */
   .field-name { font-size: var(--eccm-t-m); line-height: var(--eccm-lh-body); color: var(--eccm-ink); }
   /* the event's picture field is the partners page's dropzone below holding two columns, the picture and the words,
-     each at least 14rem and one under the other when the form cannot hold both; the file input covers the zone, and
-     the existing picture's name sits over it so it can be typed in (asked 2026-11-09: "rm extra border arond the ui
-     text", "can it not be in upload area?") */
+     each at least 14rem and one under the other when the form cannot hold both; the file input covers the zone
+     (asked 2026-11-09: "rm extra border arond the ui text"), and a picture already here is picked under it */
   .drop.drop-pic { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); place-items: stretch; align-items: center; gap: var(--eccm-s-6); }
   .drop-pic img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; object-fit: cover; }
   .drop-pic .drop-words { display: grid; gap: var(--eccm-s-3); justify-items: center; }
   .drop-pic .drop-say { font-size: var(--eccm-t-m); line-height: var(--eccm-lh-body); text-wrap: balance; }
   .drop-pic .hint { max-inline-size: 30ch; }
-  .drop-pic .drop-key { position: relative; z-index: 1; display: grid; gap: var(--eccm-s-1); inline-size: 100%; margin-block-start: var(--eccm-s-4); text-align: start; }
-  .drop-pic .drop-key .hint { max-inline-size: none; }
+  /* what to upload, one line under the zone, and the picker under it (asked by Tarmo and Maria in December 2026):
+     a button that opens a grid of tiles, each the list's 3 to 2 picture over its name and sizes, its radio in
+     the corner as the logo picker's tick is, a picked tile ruled in the ink, two to a row on a phone */
+  .drop-what { margin-block-start: var(--eccm-s-2); }
+  .pic-picker { margin-block-start: var(--eccm-s-4); }
+  .pic-picker > summary { list-style: none; }
+  .pic-picker > summary::-webkit-details-marker { display: none; }
+  .pic-picker-body { display: grid; gap: var(--eccm-s-4); margin-block-start: var(--eccm-s-4); }
+  .pic-search { max-inline-size: 30rem; }
+  .pic-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--eccm-s-4); }
+  .pic-grid > li[hidden] { display: none; }
+  .pic-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--eccm-s-1); block-size: 100%; padding: var(--eccm-s-2); border: 1px solid var(--eccm-rule); cursor: pointer; }
+  .pic-tile:has(input:checked) { border-color: var(--eccm-ink); outline: 1px solid var(--eccm-ink); outline-offset: -2px; }
+  .pic-tile:has(input:focus-visible) { outline: 2px solid var(--eccm-accent); outline-offset: 2px; }
+  .form .pic-tile input { position: absolute; inset-block-start: var(--eccm-s-3); inset-inline-end: var(--eccm-s-3); inline-size: var(--eccm-s-6); block-size: var(--eccm-s-6); margin: 0; padding: 0; accent-color: var(--eccm-ink); }
+  .pic-tile img, .pic-none { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; object-fit: cover; margin-block-end: var(--eccm-s-1); }
+  .pic-none { display: grid; place-items: center; border: 1px dashed var(--eccm-rule); font-size: var(--eccm-t-s); color: var(--eccm-ink-2); }
+  /* a long file name is one line cut short, its whole in the tile's title; the titles that use it two lines at most */
+  .pic-name { font-size: var(--eccm-t-s); line-height: var(--eccm-lh-meta); color: var(--eccm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pic-meta { font-size: var(--eccm-t-s); line-height: var(--eccm-lh-meta); color: var(--eccm-ink-2); }
+  .pic-uses { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--eccm-s-3); margin-block-start: var(--eccm-s-4); }
   /* Loobu at the row's far end (asked 2026-09-28: "move loobu to justified right"), and on a phone every button the full width, one under the other ("in mobile make buttons full w") */
   .actions .btn-end { margin-inline-start: auto; }
@@ -730,6 +752,9 @@
      grid of tiles each at least 11rem, a tile its logo over its name with the checkbox in its corner, a
      ticked tile ruled in the ink; the tiles draw the version chosen under them, black and white by default */
   .picker-wrap { display: grid; gap: 1lh; }
+  /* the link to upload a new logo in a new tab, a full finger's height, its hint beside it wrapping under on a phone */
+  .pick-new { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--eccm-s-3); }
+  .pick-new a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
   .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--eccm-s-4); }
   .pick { position: relative; display: grid; grid-template-rows: 5rem auto; gap: var(--eccm-s-3); padding: var(--eccm-s-4); border: 1px solid var(--eccm-rule); cursor: pointer; }
   .pick:has(input:checked) { border-color: var(--eccm-ink); outline: 1px solid var(--eccm-ink); outline-offset: -2px; }

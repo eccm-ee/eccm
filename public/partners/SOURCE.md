@@ -63,3 +63,42 @@ or fetch taken out, its black-and-white version every fill and stroke set to
 `currentColor` (`src/partners.mjs`); a PNG or JPEG scaled down to 192 px tall
 in the editor's browser and given the mask above (`public/partners.mjs`). The
 files in this directory stay where they are and are the seeded rows.
+
+## Ministry of Culture (Kultuuriministeerium)
+
+Downloaded on 2026-12-25 from the Government Office's public share of the
+ministries' marks, folder `Ministeeriumid/Kultuuriministeerium (KuM)`,
+https://pilv.riigikantselei.ee/index.php/s/4zZtXRmyLFMeEm6?dir=/Ministeeriumid/Kultuuriministeerium%20%28KuM%29
+(read through the share's WebDAV, `public.php/webdav/`). The folder has two
+marks in Estonian and English, the three lions (`3lovi`) and the coat of arms
+(`vapp`), each as AI, PDF, JPEG and PNG, and SVG only in blue. The three lions
+are used here.
+
+- `kultuuriministeerium-et-sinine.svg` is `kultuurimin_3lovi_est_sinine.svg`
+  byte for byte, the Estonian colour version.
+- `kultuuriministeerium-et-must.svg` and `kultuuriministeerium-en-black.svg`
+  are `kultuurimin_3lovi_est_black.pdf` and `kultuurimin_3lovi_eng_black.pdf`
+  turned into SVG with `pdftocairo -svg`, their near-black fill (the PDF's
+  rich black) set to `#000000` and the viewBox cut to the ink (MEASURED with
+  `getBBox` in Chrome); no path is changed. Made from the PDFs because the
+  share has no black SVG, and its `kultuurimin_3lovi_eng_sinine.svg` is not
+  what its name says: it draws the Estonian coat of arms version.
+- `kultuuriministeerium-en.png` is `kultuurimin_3lovi_eng.png` (1890 by 756)
+  cut to the same ink box and scaled to 192 px tall with `sips`, the English
+  colour version, for lack of an English colour SVG.
+
+## Eesti Kultuurkapital (Kulka)
+
+`kulka-must.svg` is `Kulka_logo_must.svg` from Kulka's page
+https://www.kulka.ee/meist/logo/logo-vektor-formaadis (linked from
+https://www.kulka.ee/meist/logo as "Logo vektor formaadis"), downloaded
+2026-12-25, with only its width, height and viewBox cut to the ink (MEASURED
+with `getBBox`, 292 by 131 of 357 by 164). The mark is Estonian only and is
+drawn on both languages' pages. The page's rule, verbatim: *"Logo põhivariandiks
+on kahevärviline (must ja valge) lahendus koos lausega EESTI KULTUURKAPITAL."*
+and *"Logo vähendamisel peab tekst “EESTI KULTUURKAPITAL” olema loetav."*,
+which is why the footer draws it 4rem tall. The blue, gold and white versions
+and the usage guide (`KULKA_CVI_yldkasutus.pdf`) are not copied here.
+
+Both funders are rows in `migrations/0022_funders.sql`, in the footer after
+ULYSSES and Tallinn's.

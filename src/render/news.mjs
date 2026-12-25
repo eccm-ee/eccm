@@ -126,7 +126,8 @@ export const renderNewsAdmin = ({ rows }) => page({
 
 // v: the form's values (src/news.mjs); media: the media rows for the picture's name; partners: every logo
 export const BLANK_LINK = () => ({ url: '', label_et: '', label_en: '' });
-export const newsForm = ({ v, errors = [], media = [], partners = [], cancel = '/edit/news' }) => {
+// uses: each media id's titles, for the picture picker (src/editor.mjs mediaUses)
+export const newsForm = ({ v, errors = [], media = [], uses = {}, partners = [], cancel = '/edit/news' }) => {
   const err = (f) => (errors.find((e) => e.field === f) || {}).msg;
   const links = v.links.length ? v.links : [BLANK_LINK()];
   // one link: its address and its words in each language on one row; k is the index in the names, a string so the
@@ -163,7 +164,7 @@ export const newsForm = ({ v, errors = [], media = [], partners = [], cancel = '
     </div>
 
     <h2>Picture</h2>
-    ${pictureDrop({ pic: media.find((m) => m.key === v.image_key) || null, imageKey: v.image_key, media, err, read: false, pick: false })}
+    ${pictureDrop({ pic: media.find((m) => m.key === v.image_key) || null, imageKey: v.image_key, media, uses, err, read: false })}
     <div class="fields">
       <div class="field-row">
         ${field({ id: 'f-alt-et', label: 'Picture description, in Estonian', hint: 'What the picture shows, for a reader who cannot see it.', control: input('f-alt-et', 'alt_et', v.alt_et) })}
@@ -181,7 +182,7 @@ export const newsForm = ({ v, errors = [], media = [], partners = [], cancel = '
     <template id="link-tpl">${linkRow(BLANK_LINK(), links.length, '__i__')}</template>
 
     <h2>Partners</h2>
-    ${partnerPicker({ partners, selected: v.partners || [], version: v.partner_version || 'bw', label: 'Logos', err: err('partner') || err('partner_version') })}
+    ${partnerPicker({ partners, selected: v.partners || [], version: v.partner_version || 'bw', label: 'Logos', err: err('partner') || err('partner_version'), fresh: true })}
 
     <script type="module">
 ${raw(PICTURE_ONLY)}

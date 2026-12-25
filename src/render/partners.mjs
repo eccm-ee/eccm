@@ -44,19 +44,41 @@ export const footerPartners = (rows, lang) => html`<div class="end">${rows.filte
 // the picker: every logo a tile with its checkbox, any number checked, and one choice of version for all
 // of them, which the tiles follow as it changes (CSS only). partners: every row; selected: the chosen ids;
 // name: the checkboxes' field name; version: the chosen version, or null for a picker without the choice;
-// err: a message about the field, shown in place of the hint
-export const partnerPicker = ({ partners, selected = [], name = 'partner', version = 'bw', versionName = `${name}_version`, label = 'Partners', hint = '', err = '' }) => {
-  const on = new Set(selected.map(Number));
-  return html`<div class="picker-wrap">
-      ${group({ label, err, hint: hint || (partners.length ? 'Tick every logo to show. A logo for one language shows only on that language’s page.' : ''), control: partners.length ? html`<div class="picker">
-        ${partners.map((p) => html`<label class="pick">
-          <input type="checkbox" name="${name}" value="${p.id}"${on.has(p.id) ? raw(' checked') : ''}>
+// err: a message about the field, shown in place of the hint; fresh: a link to upload a new logo in a new tab, and
+// the logos uploaded there added to the grid when this tab is seen again (asked by Maria in December 2026:
+// "sündmustele peaks saama lisada ka uusi logosid"), ticks and every typed field left as they are
+export const pickTile = (p, name, checked = false) => html`<label class="pick">
+          <input type="checkbox" name="${name}" value="${p.id}"${checked ? raw(' checked') : ''}>
           <span class="pick-logo">${logo(p, 'color')}${logo(p, 'bw')}</span>
           <span class="pick-name">${p.name}${p.lang ? html` <span class="pick-lang">${LANG_TAG[p.lang]}</span>` : ''}</span>
-        </label>`)}
-      </div>` : html`<p class="note">No logos yet. <a href="/edit/partners">Upload one</a>.</p>` })}
+        </label>`;
+// the script of a fresh picker: on visibilitychange to visible, /edit/partners.json?name= gives every logo with its
+// tile drawn by pickTile, and a tile whose id the grid lacks is added at its end
+const FRESH = `    <script type="module">
+      for (const wrap of document.querySelectorAll('.picker-wrap[data-fresh]')) {
+        const name = wrap.dataset.fresh;
+        document.addEventListener('visibilitychange', async () => {
+          if (document.visibilityState !== 'visible') return;
+          let rows;
+          try { const res = await fetch('/edit/partners.json?name=' + encodeURIComponent(name), { cache: 'no-store' }); if (!res.ok) return; rows = await res.json(); } catch { return; }
+          const have = new Set([...wrap.querySelectorAll('input[name="' + name + '"]')].map((i) => i.value));
+          const fresh = rows.filter((r) => !have.has(String(r.id)));
+          if (!fresh.length) return;
+          let grid = wrap.querySelector('.picker');
+          if (!grid) { const none = wrap.querySelector('.picker-none'); grid = document.createElement('div'); grid.className = 'picker'; none.replaceWith(grid); }
+          for (const r of fresh) grid.insertAdjacentHTML('beforeend', r.tile);
+        });
+      }
+    </script>`;
+export const partnerPicker = ({ partners, selected = [], name = 'partner', version = 'bw', versionName = `${name}_version`, label = 'Partners', hint = '', err = '', fresh = false }) => {
+  const on = new Set(selected.map(Number));
+  return html`<div class="picker-wrap"${fresh ? html` data-fresh="${name}"` : ''}>
+      ${group({ label, err, hint: hint || (partners.length ? 'Tick every logo to show. A logo for one language shows only on that language’s page.' : ''), control: partners.length ? html`<div class="picker">
+        ${partners.map((p) => pickTile(p, name, on.has(p.id)))}
+      </div>` : html`<p class="note picker-none">No logos yet.${fresh ? '' : html` <a href="/edit/partners">Upload one</a>.`}</p>` })}
+      ${fresh ? html`<p class="pick-new"><a href="/edit/partners#add" target="_blank">Upload a new logo</a> <span class="hint">It opens in a new tab and shows here when you come back.</span></p>` : ''}
       ${version === null || !partners.length ? '' : group({ label: 'Logos in', control: segment(versionName, VERSIONS, version) })}
-    </div>`;
+    </div>${fresh ? raw(FRESH) : ''}`;
 };
 
 // ── the Logos page ──────────────────────────────────────────────────────────

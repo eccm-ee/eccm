@@ -112,12 +112,14 @@ export const renderEventAdmin = ({ rows, f, series, years }) => page({
     form.addEventListener('change', () => form.submit());
   </script>
   <p class="note">${rows.length === 1 ? '1 event' : `${rows.length} events`}</p>
-  ${rows.length ? table({ label: 'Events', cols: [{ label: 'Date', cls: '' }, { label: 'Title', cls: 'main' }, { label: 'Series', cls: '' }, { label: 'Status', cls: '' }, { label: 'Page', cls: '' }],
+  ${rows.length ? table({ label: 'Events', cols: [{ label: 'Date', cls: '' }, { label: 'Title', cls: 'main' }, { label: 'Series', cls: '' }, { label: 'Status', cls: '' }, { label: 'Page', cls: '' }, { label: '', cls: '' }],
     rows: rows.map((e) => [
       html`<time datetime="${e.starts_at}">${dateShort(e.starts_at, 'en')}${hasClock(e.starts_at) ? `, ${clock(e.starts_at, 'en')}` : ''}</time>`,
       html`<a href="/edit/events/${e.id}"${e.tlang !== 'en' ? raw(` lang="${e.tlang}"`) : ''}>${e.title || 'Untitled'}</a>`,
       seriesOf(e, 'en') || e.series,
       e.status === 'published' ? 'Published' : 'Draft',
       e.status === 'published' && e.slug ? html`<a href="${eventPath(e.tlang, e.slug)}">View</a>` : '',
+      // a new draft filled from this one (asked by Tarmo in December 2026: "samuti sündmuste listis")
+      html`<a href="/edit/events/new?from=${e.id}">Copy</a>`,
     ]) }) : html`<p class="note">No events.</p>`}`,
 });

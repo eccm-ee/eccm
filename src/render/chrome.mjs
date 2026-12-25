@@ -62,7 +62,7 @@ export const T = {
     foot: 'Eesti Nüüdismuusika Keskus, Pühavaimu 9, Tallinn',
     notFound: 'Sellist lehte ei ole.', notFoundLead: 'Aadress võib olla vananenud või valesti kirjutatud.',
     when: 'Millal', where: 'Kus', series: 'Sari', website: 'Koduleht', calendar: 'Kalendrisse', ask: 'Küsi', at: 'kell', min: 'min',
-    ticket: 'Osta pilet', edit: 'Muuda', credits: 'Tegijad', next: 'Järgmised üritused',
+    ticket: 'Osta pilet', edit: 'Muuda', copy: 'Kopeeri', credits: 'Tegijad', next: 'Järgmised üritused',
     fallback: 'Sellel lehel ei ole veel eestikeelset versiooni. Järgneb ingliskeelne tekst.',
   },
   en: {
@@ -71,7 +71,7 @@ export const T = {
     foot: 'Estonian Centre of Contemporary Music, Pühavaimu 9, Tallinn',
     notFound: 'There is no such page.', notFoundLead: 'The address may be out of date or mistyped.',
     when: 'When', where: 'Where', series: 'Series', website: 'Website', calendar: 'Add to calendar', ask: 'Ask', at: 'at', min: 'min',
-    ticket: 'Buy a ticket', edit: 'Edit', credits: 'Credits', next: 'Next events',
+    ticket: 'Buy a ticket', edit: 'Edit', copy: 'Copy', credits: 'Credits', next: 'Next events',
     fallback: 'This page has no English version yet. The Estonian text follows.',
   },
 };

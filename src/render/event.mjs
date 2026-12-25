@@ -70,7 +70,17 @@ const eventLd = ({ lang, title, desc, ev, origin, canonical, image, textLang = l
 export const seriesOf = (ev, lang) => (ev.series_names ? ev.series_names[lang] : seriesName(ev.series, lang));
 // 'https://www.ule-heli.ee/' as 'ule-heli.ee', the way the seeded bodies wrote it
 const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
-const CONTACT = { tel: '+37255655596', telText: '5565 5596', site: 'https://eccm.ee', siteText: 'eccm.ee' };
+// the Küsi row: the event's own phone and e-mail when either is set (migrations/0021_event_contact.sql), else ECCM's
+// (decided 2026-12-25, plans/plan-eccm-feedback-2026-12.md section 3)
+export const CONTACT = { phone: '5565 5596', email: 'info@eccm.ee' };
+// a phone as typed into a tel: link, digits and a leading plus; a number without a country code is Estonian
+export const telHref = (p) => {
+  const d = String(p).replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+  return 'tel:' + (d.startsWith('+') ? d : d.startsWith('00') ? `+${d.slice(2)}` : `+372${d}`);
+};
+const contactOf = (ev) => (ev.contact_phone || ev.contact_email ? { phone: ev.contact_phone || '', email: ev.contact_email || '' } : CONTACT);
+// the links side by side as the calendar row's are, spaced by the stylesheet and with no comma
+export const contactLinks = (c) => [c.phone ? html`<a href="${telHref(c.phone)}">${c.phone}</a>` : '', c.email ? html`<a href="mailto:${c.email}">${c.email}</a>` : ''].filter(Boolean).map((x, i) => (i ? html` ${x}` : x));
 
 // the Europe/Tallinn offset at a local time, '+03:00' in summer and '+02:00'
 // in winter, read from Intl rather than typed; the instant is the local time
@@ -161,11 +171,12 @@ export const renderEvent = ({ lang, text, fallback, ev, media, credits, twin, ne
           ${ev.series !== 'eccm' && seriesOf(ev, lang) ? html`<div><dt>${t.series}</dt><dd>${seriesOf(ev, lang)}</dd></div>` : ''}
           ${ev.website_url ? html`<div><dt>${t.website}</dt><dd><a href="${ev.website_url}">${host(ev.website_url)}</a></dd></div>` : ''}
           <div><dt>${t.calendar}</dt><dd><a href="${gcal}">Google</a> <a href="${outlook}">Outlook</a> <a href="${eventPath(textLang, text.slug)}.ics">iCal</a></dd></div>
-          <div><dt>${t.ask}</dt><dd><a href="tel:${CONTACT.tel}">${CONTACT.telText}</a>, <a href="${CONTACT.site}">${CONTACT.siteText}</a></dd></div>
+          <div><dt>${t.ask}</dt><dd>${contactLinks(contactOf(ev))}</dd></div>
         </dl>
         <p class="event-actions">
           ${ev.ticket_url ? html`<a class="btn btn-pri" href="${ev.ticket_url}">${t.ticket}</a>` : ''}
           ${editor ? html`<a class="btn" href="${editHref || `/edit/events/${ev.id}`}">${t.edit}</a>` : ''}
+          ${editor && ev.id ? html`<a class="btn" href="/edit/events/new?from=${ev.id}">${t.copy}</a>` : ''}
         </p>
       </div>
       ${media ? html`<figure class="event-pic">

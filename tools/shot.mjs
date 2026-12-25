@@ -11,6 +11,7 @@
 //   node demo/shot.mjs kit --base https://positron.studio
 //   node demo/shot.mjs kit --clip 2400          # stop the capture 2400 px down
 //   node tools/shot.mjs layout 1280 --from 6000  # start it 6000 px down, for a page taller than one capture (eccm, 2026-09-27)
+//   node tools/shot.mjs URL 375 --eval "document.querySelector('details').open = true" --hash picture  # run a line first (eccm, 2026-12-25)
 //
 // 🔴 IT EXISTS BECAUSE THIS PROJECT CANNOT SEE ITS OWN PHONE LAYOUTS, AND THAT
 // IS WRITTEN DOWN IN THREE PLACES AS A KNOWN HOLE RATHER THAN AS A THING
@@ -97,9 +98,12 @@ const DARK = argv.includes('--dark');
 // --cookie name=value sends one cookie with every request, so a page can be shot as a logged-in editor sees it
 // (added in eccm, 2026-11-07, for the social previews under an event page)
 const COOKIE = flag('cookie', '');
+// --eval js runs one expression in the page after the wait and before the hash and the capture, so a shot can
+// show a state a click opens, a picker or a menu (added in eccm, 2026-12-25, for the editor's picture picker)
+const EVAL = flag('eval', '');
 
 if (!slug) {
-  console.error('usage: node tools/shot.mjs <URL or slug> [width ...] [--base URL] [--hash id] [--clip px] [--from px] [--wait ms] [--out dir] [--dark] [--cookie name=value]');
+  console.error('usage: node tools/shot.mjs <URL or slug> [width ...] [--base URL] [--hash id] [--clip px] [--from px] [--wait ms] [--out dir] [--dark] [--cookie name=value] [--eval js]');
   process.exit(2);
 }
 
@@ -188,6 +192,7 @@ for (const w of (widths.length ? widths : WIDTHS)) {
   const url = `${/^https?:/.test(slug) ? slug : `${BASE}/${slug}/`}${HASH ? `#${HASH}` : ''}`;
   await S('Page.navigate', { url });
   await sleep(WAIT);
+  if (EVAL) { await S('Runtime.evaluate', { expression: EVAL, awaitPromise: true }); await sleep(800); }
   if (HASH) {
     // ⚠️ THE HASH AGAIN AFTER THE WAIT. A tabbed page writes the opening part's
     // id over the address on its first `go`, so a fragment naming a block is

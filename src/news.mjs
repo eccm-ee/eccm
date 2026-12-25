@@ -4,7 +4,7 @@
 // item's rev the way an event's is (src/editor.mjs), preview drawn by the public template without saving.
 import { renderNewsList, renderNewsItem, renderNewsAdmin, newsForm, newsPath, STATUSES, BLANK_LINK } from './render/news.mjs';
 import { OTHER, origin } from './render/chrome.mjs';
-import { slugify } from './editor.mjs';
+import { slugify, mediaUses } from './editor.mjs';
 import { storeUpload } from './media.mjs';
 import { allPartners } from './partners.mjs';
 import { VERSIONS } from './render/partners.mjs';
@@ -154,11 +154,12 @@ async function form(request, env, url, id) {
   const db = env.DB;
   const before = id === 'new' ? { n: null, texts: [], values: fromRows(null, [], [], [], null) } : await load(db, +id);
   if (!before) return reply(errorPage({ status: 404 }), 404);
-  const media = (await db.prepare('SELECT id, key, width, height, alt_et, alt_en FROM media ORDER BY id').all()).results;
+  const media = (await db.prepare('SELECT id, key, width, height, bytes, alt_et, alt_en FROM media ORDER BY id').all()).results;
+  const uses = await mediaUses(db);
   const partners = await allPartners(db);
   const home = before.texts.find((x) => x.lang === 'et') || before.texts.find((x) => x.lang === 'en');
   const cancel = home && before.n.status === 'published' ? newsPath(home.lang, home.slug) : '/edit/news';
-  if (request.method !== 'POST') return reply(newsForm({ v: before.values, media, partners, cancel }));
+  if (request.method !== 'POST') return reply(newsForm({ v: before.values, media, uses, partners, cancel }));
   const fd = await request.formData();
   const v = parse(fd, before.values);
   const action = s(fd, 'do');
@@ -171,9 +172,9 @@ async function form(request, env, url, id) {
     else { v.image_key = up.row.key; if (!media.some((x) => x.id === up.row.id)) media.push(up.row); }
   }
   // one more blank link row, the typed values kept, nothing validated and nothing saved
-  if (action === 'add-link') return reply(newsForm({ v: { ...v, links: v.links.concat([BLANK_LINK()]) }, media, partners, cancel }));
+  if (action === 'add-link') return reply(newsForm({ v: { ...v, links: v.links.concat([BLANK_LINK()]) }, media, uses, partners, cancel }));
   errors.push(...await validate(v, db, media, partners));
-  if (errors.length) return reply(newsForm({ v, errors, media, partners, cancel }), 422);
+  if (errors.length) return reply(newsForm({ v, errors, media, uses, partners, cancel }), 422);
   if (action.startsWith('preview')) {
     let lang = action.endsWith('en') ? 'en' : 'et';
     if (!v[lang].title) lang = OTHER[lang];
@@ -184,7 +185,7 @@ async function form(request, env, url, id) {
     return reply(renderNewsItem({ lang, text, fallback: false, item: { id: v.id, published_on: v.published_on }, media: pic, links: v.linkRows, partners: logos, twin, origin: origin(), path: newsPath(lang, text.slug), editor: true, notice: 'Preview. Nothing is saved. Close this tab and save from the form.', editHref: v.id ? `/edit/news/${v.id}` : '/edit/news/new' }));
   }
   const out = await save(db, v);
-  if (out.stale) return reply(newsForm({ v, errors: [{ field: 'rev', msg: 'Someone else saved this item in the meantime. Open it in a new tab, compare, and make the change again.' }], media, partners, cancel }), 409);
+  if (out.stale) return reply(newsForm({ v, errors: [{ field: 'rev', msg: 'Someone else saved this item in the meantime. Open it in a new tab, compare, and make the change again.' }], media, uses, partners, cancel }), 409);
   const l = v.et.title ? 'et' : 'en';
   return redirect(v.status === 'published' ? newsPath(l, v[l].slug) : `/edit/news/${out.id}`);
 }

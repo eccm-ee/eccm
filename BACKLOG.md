@@ -7,6 +7,21 @@ Earlier eccm lines, up to the move-out of 2026-09-27, are in positron's
 
 ## Open
 
+### Open 2026-12-25: the December feedback, Tarmo's and Maria's (plans/plan-eccm-feedback-2026-12.md)
+
+✅ Done 2026-12-25, locally, items 1, 2, 3 and 6 of the plan (migrations 0021_event_contact.sql and 0022_funders.sql, not yet applied to production):
+
+1. Copy: a Kopeeri/Copy button beside Muuda on the event page and a Copy link in every row of /edit/events open /edit/events/new?from={id}, the original's values with no date, no slugs and Draft; the insert also copies the event's social words. MEASURED: a copy of event 1 saved as a new draft with its five credits, two logos and social words, its slugs derived again from the titles; a copy of event 30 got `-2027-01-05` on both slugs.
+2. Picture picker: in the event and news forms, "Choose a picture already here" opens every media row as a tile, newest first, with a search over the file name and the titles that use it, the pixel size and the file size; a pick is a radio of image_key, shown in the dropzone at once. Under the dropzone: "JPEG, PNG, WebP or GIF, at least 1920 px on the longest side, up to 10 MB." MEASURED in headless Chrome: a pick sets the dropzone's picture and closes the grid, "plasma" leaves 5 pictures, None empties it.
+3. Contact: Contact phone and Contact e-mail on the event, one value each for both languages; the Küsi row shows them, else 5565 5596 and info@eccm.ee, as tel: and mailto: links.
+6. Logos: Kultuuriministeerium (in the page's language) and Eesti Kultuurkapital in the footer of every page, a row of their own under the columns, sources in public/partners/SOURCE.md. The event and news forms' Logos picker has "Upload a new logo" (a new tab) and, when the form's tab is seen again, adds the logos it lacks from /edit/partners.json. MEASURED: a logo inserted while the form was open appeared as a ninth tile with a ticked box and a typed title untouched.
+
+Asked verbatim, Tarmo (15 and 17 December): *"Tee koopia / Duplicate event, võibolla "Muuda" nupu kõrval ja samuti sündmuste listis, mis admin lehel avaneb"*; *"pildi lisamiseks on kirjas "Or one already here, by file name". Kasutajal on päris tülikas seda faili nime välja uurida."*; *"Kust ta need võtab? ... lisainfo kontakti väljasid ma ei näe. aga võiks (email ja telefon, valikulised)."*; *"võiks olla juures alajaotus "Artiklid/Kirjutised", sarnane nagu Uudised praegu"*; *"Drawing attention to upcoming events for exactly targeted audience who actually care"*.
+
+Maria (17 December): *"pilte oleks võimalik korduvkasutada ... Pildifailide suurus võiks kindlasti olla kuskil kirjas."*; *"Avalehel peaks olema veel kultuuriministeeriumi ja kulka logod ... sündmustele peaks saama lisada ka uusi logosid."*; the menu: Sündmused; About instead of ECCM, with the members on their own page; News with Media and Open Calls under it; Tallinn 1965 with Stuudio and Raadio; Projects with NAN and Ulysses.
+
+Open: 4 articles and 7 notices through VÄIN wait for the team's answer, 5 the menu for Maria's (the plan's sections 4, 5 and 7).
+
 ### Open 2026-11-20: the Schönberg series of 2027 and 2028, and a filterable events list under Admin
 
 ✅ Done 2026-11-20: `data/seed-step18-schoenberg-2027-2028.sql`, the sixteen evenings (iCagenda 74 to 80, 152, 161 to 168) as drafts with their iCagenda ids, run twice locally without a duplicate. An audit of the Joomla dump of 2026-11-13 against production found no other published event missing: 68 is the known English duplicate, and the three unpublished ones (86, 104, 139) are copies of events here. ✅ /edit/events: every event in one table (date, title, series, status, a View link once published), filtered by when, status, series and year with dropdowns that send the form on a change, the filters in the address; the Admin card Drafts is Events, and /edit/events/drafts leads to the drafts of every date. MEASURED locally at 375 and 1280.

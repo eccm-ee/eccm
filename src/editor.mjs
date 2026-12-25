@@ -3,6 +3,7 @@
 //
 //   GET  /edit                                 to the front page; an event is edited from its own Muuda button
 //   GET  /edit/events/new, POST                a blank form, then an insert
+//   GET  /edit/events/new?from={id}            the same form filled from event {id}, a copy (asked by Tarmo, December 2026)
 //   GET  /edit/events                          every event, filtered by when, status, series and year
 //   GET  /edit/events/drafts                   to /edit/events with the drafts of every date
 //   GET  /edit/events/{id}, POST               the form from D1, then a save
@@ -53,6 +54,8 @@ const BY = 'ECCM';
 const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const URLISH = /^https?:\/\/\S+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\+?[\d\s().-]{5,20}$/;
 const MAP = { ä: 'a', ö: 'o', ü: 'u', õ: 'o', š: 's', ž: 'z', ß: 'ss', æ: 'ae', ø: 'o', å: 'a' };
 // the slug rule of plans/plan-eccm-urls-sitemap-rss.md section 2: ASCII,
 // lowercase, hyphens, cut at 60 on a word boundary, no id and no date
@@ -80,6 +83,7 @@ export const fromRows = (ev, texts, credits, eps = []) => ({
   starts_at: ev?.starts_at ?? '', ends_at: ev?.ends_at ?? '', duration_min: ev?.duration_min ?? '',
   venue: ev?.venue ?? 'ECCM saal', venue_en: ev ? venueEn(texts) : 'ECCM hall', address: ev?.address ?? 'Pühavaimu 9, Tallinn',
   ticket_url: ev?.ticket_url ?? '', website_url: ev?.website_url ?? '', series: ev?.series ?? 'eccm', series_new: '',
+  contact_phone: ev?.contact_phone ?? '', contact_email: ev?.contact_email ?? '',
   image_id: ev?.image_id ?? '', status: ev?.status ?? 'draft', publish_at: ev?.publish_at ?? '',
   et: text(texts, 'et'), en: text(texts, 'en'),
   credits: credits.map((c) => ({
@@ -102,6 +106,9 @@ export const parse = (fd, before) => {
     id: before.id, rev: parseInt(s(fd, 'rev'), 10) || 0,
     starts_at: local(s(fd, 'starts_at')), ends_at: local(s(fd, 'ends_at')), duration_min: s(fd, 'duration_min'),
     venue: s(fd, 'venue'), venue_en: s(fd, 'venue_en'), address: s(fd, 'address'), ticket_url: s(fd, 'ticket_url'), website_url: s(fd, 'website_url'),
+    contact_phone: s(fd, 'contact_phone'), contact_email: s(fd, 'contact_email'),
+    // the event a copy was made from, whose social words and credit notes the insert carries over
+    copy_of: before.copy_of ?? '',
     series: s(fd, 'series'), series_new: s(fd, 'series_new'), image_key: s(fd, 'image_key'), image_id: '', status: s(fd, 'status'), publish_at: local(s(fd, 'publish_at')),
     alt_et: s(fd, 'alt_et'), alt_en: s(fd, 'alt_en'), image_scheme: cleanScheme(s(fd, 'image_scheme')),
     et: { title: s(fd, 'title_et'), slug: s(fd, 'slug_et').toLowerCase(), body: s(fd, 'body_et'), exists: before.et.exists },
@@ -127,6 +134,8 @@ export async function validate(v, db, roles, media, partners = [], series = []) 
   if (v.duration_min !== '' && !(/^\d+$/.test(v.duration_min) && +v.duration_min >= 1 && +v.duration_min <= 1440)) bad('duration_min', 'Duration is a whole number of minutes, 1 to 1440.');
   if (v.ticket_url && !URLISH.test(v.ticket_url)) bad('ticket_url', 'The ticket link starts with https:// or http://.');
   if (v.website_url && !URLISH.test(v.website_url)) bad('website_url', 'The website address starts with https:// or http://.');
+  if (v.contact_phone && !PHONE.test(v.contact_phone)) bad('contact_phone', 'The contact phone holds digits, spaces and a leading +.');
+  if (v.contact_email && !EMAIL.test(v.contact_email)) bad('contact_email', 'The contact e-mail is not an address like name@example.ee.');
   { const e = resolveSeries(v, series, true); if (e) bad('series', e); }
   if (!STATUSES.some(([k]) => k === v.status)) bad('status', 'No status chosen.');
   // the typed file name becomes the media row's id, or a sentence naming the files that exist
@@ -153,9 +162,15 @@ export async function validate(v, db, roles, media, partners = [], series = []) 
     const derived = !t.slug;
     if (derived) t.slug = slugify(t.title);
     if (!SLUG.test(t.slug)) { bad(`slug_${lang}`, `${name} slug may hold only lowercase a to z, digits and hyphens.`); continue; }
-    const taken = await db.prepare('SELECT event_id FROM event_text WHERE lang = ? AND slug = ? AND event_id != ?').bind(lang, t.slug, v.id ?? 0).first();
-    if (taken && derived && v.starts_at) t.slug = slugify(`${t.slug}-${v.starts_at.slice(0, 10)}`);
-    else if (taken) bad(`slug_${lang}`, `${name} slug ${t.slug} is already used by another event.`);
+    const isTaken = async (slug) => !!(await db.prepare('SELECT event_id FROM event_text WHERE lang = ? AND slug = ? AND event_id != ?').bind(lang, slug, v.id ?? 0).first());
+    if (await isTaken(t.slug)) {
+      if (!derived || !v.starts_at) { bad(`slug_${lang}`, `${name} slug ${t.slug} is already used by another event.`); continue; }
+      // a derived slug that is taken (a copy keeps its original's title) takes the date, then a number, until it is free
+      const base = slugify(`${t.slug}-${v.starts_at.slice(0, 10)}`);
+      let next = base;
+      for (let k = 2; await isTaken(next); k++) next = `${base}-${k}`;
+      t.slug = next;
+    }
   }
   v.credits.forEach((c, i) => {
     c.empty = !c.people && !c.orgs_et && !c.orgs_en;
@@ -183,9 +198,9 @@ const creditRows = (v, before) => {
     };
   });
 };
-const eventValues = (v) => [v.starts_at, v.ends_at || null, v.duration_min === '' ? null : +v.duration_min, v.venue, v.address, v.ticket_url, v.website_url, categoryFor(v.series), v.series, v.image_id ? +v.image_id : null, v.status, v.publish_at || null];
+const eventValues = (v) => [v.starts_at, v.ends_at || null, v.duration_min === '' ? null : +v.duration_min, v.venue, v.address, v.ticket_url, v.website_url, categoryFor(v.series), v.series, v.image_id ? +v.image_id : null, v.status, v.publish_at || null, v.contact_phone || '', v.contact_email || ''];
 // category is kept at one of the seven keys its CHECK allows (src/series.mjs categoryFor), series is the event's series
-const EVENT_COLS = 'starts_at, ends_at, duration_min, venue, address, ticket_url, website_url, category, series, image_id, status, publish_at';
+const EVENT_COLS = 'starts_at, ends_at, duration_min, venue, address, ticket_url, website_url, category, series, image_id, status, publish_at, contact_phone, contact_email';
 
 // the picture's descriptions go onto its media row, and the scheme the
 // editor's browser read goes there too when the row has none yet (a picture
@@ -200,13 +215,15 @@ async function save(db, v, before) {
   const texts = ['et', 'en'].filter((l) => v[l].title);
   if (!v.id) {
     if (v.newSeries) await insertSeries(db, v.newSeries).run();
-    const ins = await db.prepare(`INSERT INTO event (${EVENT_COLS}, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...eventValues(v), BY).run();
+    const ins = await db.prepare(`INSERT INTO event (${EVENT_COLS}, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...eventValues(v), BY).run();
     const id = ins.meta.last_row_id;
     const stmts = texts.map((l) => db.prepare('INSERT INTO event_text (event_id, lang, slug, title, body, venue) VALUES (?,?,?,?,?,?)').bind(id, l, v[l].slug, v[l].title, v[l].body, l === 'en' ? v.venue_en || null : null))
       .concat(credits.map((c) => db.prepare('INSERT INTO event_credit (event_id, position, role_key, label_et, label_en, people, orgs) VALUES (?,?,?,?,?,?,?)').bind(id, c.position, c.role_key, c.label_et, c.label_en, c.people, c.orgs)))
       // the picture's descriptions and scheme, as a save stores them, with nothing to guard on a new row
       .concat(mediaStmts(db, v, '1', []))
-      .concat(v.partners.map((pid, i) => db.prepare('INSERT INTO event_partner (event_id, partner_id, position, version) VALUES (?,?,?,?)').bind(id, pid, i + 1, v.partner_version)));
+      .concat(v.partners.map((pid, i) => db.prepare('INSERT INTO event_partner (event_id, partner_id, position, version) VALUES (?,?,?,?)').bind(id, pid, i + 1, v.partner_version)))
+      // a copy carries its original's social words (src/social.mjs), which the form does not show
+      .concat(v.copy_of ? [db.prepare('INSERT INTO event_social (event_id, lang, header, body, footer) SELECT ?, lang, header, body, footer FROM event_social WHERE event_id = ?').bind(id, +v.copy_of)] : []);
     if (stmts.length) await db.batch(stmts);
     return { id };
   }
@@ -221,7 +238,7 @@ async function save(db, v, before) {
     // the logos as the picker left them (asked 2026-11-07: "allow editing to pick from logos"), replaced whole like the credits
     .concat([db.prepare(`DELETE FROM event_partner WHERE event_id = ? AND ${guard}`).bind(v.id, ...g)])
     .concat(v.partners.map((pid, i) => db.prepare(`INSERT INTO event_partner (event_id, partner_id, position, version) SELECT ?,?,?,? WHERE ${guard}`).bind(v.id, pid, i + 1, v.partner_version, ...g)))
-    .concat([db.prepare(`UPDATE event SET starts_at = ?, ends_at = ?, duration_min = ?, venue = ?, address = ?, ticket_url = ?, website_url = ?, category = ?, series = ?, image_id = ?, status = ?, publish_at = ?, updated_at = ${NOW}, updated_by = ?, rev = rev + 1 WHERE id = ? AND rev = ?`).bind(...eventValues(v), BY, ...g)]);
+    .concat([db.prepare(`UPDATE event SET starts_at = ?, ends_at = ?, duration_min = ?, venue = ?, address = ?, ticket_url = ?, website_url = ?, category = ?, series = ?, image_id = ?, status = ?, publish_at = ?, contact_phone = ?, contact_email = ?, updated_at = ${NOW}, updated_by = ?, rev = rev + 1 WHERE id = ? AND rev = ?`).bind(...eventValues(v), BY, ...g)]);
   const results = await db.batch(stmts);
   return { id: v.id, stale: results[results.length - 1].meta.changes !== 1 };
 }
@@ -350,9 +367,22 @@ async function load(db, id) {
   const eps = (await db.prepare('SELECT partner_id, version FROM event_partner WHERE event_id = ? ORDER BY position').bind(id).all()).results;
   return { ev, texts, creditRows, values: fromRows(ev, texts, creditRows, eps) };
 }
+// each picture's users, the titles of the events and news items that show it, for the picker's tiles and search
+export const mediaUses = async (db) => {
+  const rows = (await db.prepare(`SELECT e.image_id AS id, COALESCE(t0.title, t1.title) AS title FROM event e
+      LEFT JOIN event_text t0 ON t0.event_id = e.id AND t0.lang = 'et' LEFT JOIN event_text t1 ON t1.event_id = e.id AND t1.lang = 'en'
+      WHERE e.image_id IS NOT NULL
+    UNION ALL SELECT n.image_id, COALESCE(t0.title, t1.title) FROM news n
+      LEFT JOIN news_text t0 ON t0.news_id = n.id AND t0.lang = 'et' LEFT JOIN news_text t1 ON t1.news_id = n.id AND t1.lang = 'en'
+      WHERE n.image_id IS NOT NULL`).all()).results;
+  const out = {};
+  for (const r of rows) if (r.title) (out[r.id] ||= []).push(r.title);
+  return out;
+};
 const lookups = async (db) => ({
+  uses: await mediaUses(db),
   roles: (await db.prepare('SELECT * FROM role ORDER BY sort').bind().all()).results,
-  media: (await db.prepare('SELECT id, key, width, height, alt_et, alt_en, scheme FROM media ORDER BY id').bind().all()).results,
+  media: (await db.prepare('SELECT id, key, width, height, bytes, alt_et, alt_en, scheme FROM media ORDER BY id').bind().all()).results,
   partners: await allPartners(db),
   series: await allSeries(db),
 });
@@ -376,15 +406,35 @@ async function preview(db, v, lang, before, roles, media, url, partners = []) {
   return reply(renderEvent({ lang, text, fallback: false, ev, media: pic, credits, twin, next, origin: origin(), path: eventPath(lang, text.slug), notice, editor: true, editHref: v.id ? `/edit/events/${v.id}` : '/edit/events/new', partners: logos }));
 }
 
+// a copy (asked by Tarmo in December 2026: "Tee koopia / Duplicate event"): the original's values with no id, no date and no
+// slugs, a draft, so saving it makes a new event and can never publish over the original; the slugs are derived
+// from the titles on save (validate above). The original's credit rows ride along so a person's note survives.
+async function copyOf(db, from) {
+  const src = /^\d+$/.test(from || '') ? await load(db, +from) : null;
+  if (!src) return null;
+  const v = src.values;
+  return {
+    ev: null, texts: [], creditRows: src.creditRows, from: src,
+    values: { ...v, id: undefined, rev: 0, starts_at: '', ends_at: '', status: 'draft', publish_at: '', copy_of: String(src.ev.id),
+      et: { ...v.et, slug: '', exists: false }, en: { ...v.en, slug: '', exists: false } },
+  };
+}
+
 async function form(request, env, url, id) {
   const db = env.DB;
-  const before = id === 'new' ? { ev: null, texts: [], creditRows: [], values: fromRows(null, [], []) } : await load(db, +id);
+  let before;
+  if (id !== 'new') before = await load(db, +id);
+  else {
+    // a copy is asked for by ?from= and posted back naming its original in copy_of, read from a clone of the body
+    const copyId = request.method === 'POST' ? String((await request.clone().formData()).get('copy_of') || '') : (url.searchParams.get('from') || '');
+    before = (copyId && await copyOf(db, copyId)) || { ev: null, texts: [], creditRows: [], values: fromRows(null, [], []) };
+  }
   if (!before) return reply(errorPage({ status: 404 }), 404);
-  const { roles, media, partners, series } = await lookups(db);
-  // where Cancel goes: the event itself, Estonian first, or /admin for a new one, where its card is
-  const home = before.texts.find((x) => x.lang === 'et') || before.texts.find((x) => x.lang === 'en');
+  const { roles, media, uses, partners, series } = await lookups(db);
+  // where Cancel goes: the event itself, Estonian first, a copy's original, or /admin for a new one, where its card is
+  const home = (before.from || before).texts.find((x) => x.lang === 'et') || (before.from || before).texts.find((x) => x.lang === 'en');
   const cancel = home ? eventPath(home.lang, home.slug) : id === 'new' ? '/admin' : '/et/sundmused';
-  if (request.method !== 'POST') return reply(editorForm({ v: padded(before.values), roles, media, partners, series, cancel }));
+  if (request.method !== 'POST') return reply(editorForm({ v: padded(before.values), roles, media, uses, partners, series, cancel }));
   const fd = await request.formData();
   const v = parse(fd, before.values);
   const action = s(fd, 'do');
@@ -399,12 +449,12 @@ async function form(request, env, url, id) {
     else { v.image_key = up.row.key; if (!media.some((m) => m.id === up.row.id)) media.push(up.row); }
   }
   // one more blank credit block, the typed values kept, nothing validated and nothing saved
-  if (action === 'add-credit') return reply(editorForm({ v: { ...v, credits: v.credits.concat([BLANK_CREDIT()]) }, roles, media, partners, series, cancel }));
+  if (action === 'add-credit') return reply(editorForm({ v: { ...v, credits: v.credits.concat([BLANK_CREDIT()]) }, roles, media, uses, partners, series, cancel }));
   const errors = upErrors.concat(await validate(v, db, roles, media, partners, series));
-  if (errors.length) return reply(editorForm({ v: padded(v), errors, roles, media, partners, series, cancel }), 422);
+  if (errors.length) return reply(editorForm({ v: padded(v), errors, roles, media, uses, partners, series, cancel }), 422);
   if (action.startsWith('preview')) return preview(db, v, action.endsWith('en') ? 'en' : 'et', before, roles, media, url, partners);
   const out = await save(db, v, before);
-  if (out.stale) return reply(editorForm({ v: padded(v), errors: [{ field: 'rev', msg: 'Someone else saved this event in the meantime. Open it in a new tab, compare, and make the change again.' }], roles, media, partners, series, cancel }), 409);
+  if (out.stale) return reply(editorForm({ v: padded(v), errors: [{ field: 'rev', msg: 'Someone else saved this event in the meantime. Open it in a new tab, compare, and make the change again.' }], roles, media, uses, partners, series, cancel }), 409);
   // a series made by this save is named on the next page drawn, not a minute later
   if (v.newSeries) resetSeries();
   // the event page when it is published, else the form again, as a page save lands

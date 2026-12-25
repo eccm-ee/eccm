@@ -54,3 +54,10 @@ export const poster = (m, alt) => {
     preload: html`<link rel="preload" as="image" href="${src}" imagesrcset="${set}" imagesizes="${POSTER_SIZES}" fetchpriority="high">`,
   };
 };
+
+// a tile in the editor's picture picker (src/render/editor.mjs picturePicker): the list's own 3 to 2 rendition, so
+// the picker adds no transformation the list did not already ask for, lazy, since the grid opens closed
+export const thumbImg = (key, w, h) => {
+  if (!ON) return html`<img src="/${key}" width="${w}" height="${h}" alt="" loading="lazy" decoding="async">`;
+  return html`<img src="${cdn(key, 'width=300,height=200,fit=cover')}" width="300" height="200" alt="" loading="lazy" decoding="async">`;
+};

@@ -11,6 +11,7 @@
 //   POST /edit/partners          a new logo
 //   GET  /edit/partners/{id}     one logo's form
 //   POST /edit/partners/{id}     a save, or with do=delete the row gone
+//   GET  /edit/partners.json     every logo with its picker tile, for a form in another tab
 //
 // The processing follows public/partners/SOURCE.md. An SVG is kept as
 // uploaded, with only what could run or fetch taken out (sanitizeSvg below),
@@ -23,7 +24,7 @@
 // The Worker checks every file again by its bytes and stores it in R2 under
 // partners/, served at /media/partners/ (src/media.mjs).
 import { sniff, size } from './media.mjs';
-import { logosPage, logoForm } from './render/partners.mjs';
+import { logosPage, logoForm, pickTile } from './render/partners.mjs';
 import { errorPage } from './render/editor.mjs';
 import { useFooter } from './render/chrome.mjs';
 
@@ -264,9 +265,18 @@ async function one(request, env, id) {
   return redirect('/edit/partners');
 }
 
+// every logo with its picker tile, for an event or news form open in another tab (src/render/partners.mjs
+// partnerPicker, fresh); name is the form's checkbox name, letters and underscores only
+async function json(env, url) {
+  const name = /^[a-z_]{1,20}$/.test(url.searchParams.get('name') || '') ? url.searchParams.get('name') : 'partner';
+  const rows = (await allPartners(env.DB)).map((p) => ({ id: p.id, name: p.name, tile: String(pickTile(p, name)) }));
+  return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+}
+
 export async function partners(request, env, url) {
   const p = url.pathname.replace(/\/$/, '');
   try {
+    if (p === '/edit/partners.json') return json(env, url);
     if (p === '/edit/partners') return list(request, env);
     const m = /^\/edit\/partners\/(\d+)$/.exec(p);
     if (m) return one(request, env, +m[1]);
