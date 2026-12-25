@@ -279,13 +279,14 @@
      City of Music mark's ink. That mark's file carries white round its ink, which its own negative
      margins trim, so its ink centre sits half a top margin above the box flex centres; the same top
      margin here moves this mark's centre by the same half, and the two inks share one middle line */
-  .site-foot .partner-ulysses { --pw: 4.5rem; inline-size: var(--pw); margin-block-start: calc(4rem * -0.1355); }
-  .site-foot .partner-tallinn { --pw: 4rem; inline-size: var(--pw); margin-block-start: calc(var(--pw) * -0.1355); margin-inline-end: calc(var(--pw) * -0.136); }
+  .site-foot .partner-ulysses { --pw: 3.4rem; inline-size: var(--pw); margin-block-start: calc(3rem * -0.1355); }
+  .site-foot .partner-tallinn { --pw: 3rem; inline-size: var(--pw); margin-block-start: calc(var(--pw) * -0.1355); margin-inline-end: calc(var(--pw) * -0.136); }
   .site-foot :is(.partner-ulysses, .partner-tallinn) img { inline-size: 100%; block-size: auto; max-inline-size: none; }
   /* the Ministry of Culture's and Kultuurkapital's marks carry their names in small letters under or beside a
-     large figure, so they are as tall as Tallinn's ink, 4rem, where the general 2.5rem left the names unreadable;
+     large figure, so they are as tall as Tallinn's ink, 3rem (all four a quarter smaller, asked 2026-12-25: "footer
+     logos smaller"), where the general 2.5rem left the names unreadable;
      their files are cut to the ink (public/partners/SOURCE.md), so no margin trims them */
-  .site-foot :is(.partner-kum, .partner-kulka) img { block-size: 4rem; max-inline-size: none; }
+  .site-foot :is(.partner-kum, .partner-kulka) img { block-size: 3rem; max-inline-size: none; }
   /* between the phone and the desk the four columns do not fit, so the mark and the copyright take a row of their own */
   @media (min-width: 48rem) and (max-width: 64rem) {
     .site-foot .cols { grid-template-columns: max-content repeat(2, minmax(0, 1fr)); }
@@ -662,21 +663,23 @@
   .drop-pic .hint { max-inline-size: 30ch; }
   /* what to upload, one line under the zone, and the picker under it (asked by Tarmo and Maria in December 2026):
      a button that opens a grid of tiles, each the list's 3 to 2 picture over its name and sizes, its radio in
-     the corner as the logo picker's tick is, a picked tile ruled in the ink, two to a row on a phone */
+     the corner as the logo picker's tick is, a picked picture ruled in the ink, two to a row on a phone; no border
+     round a tile, and the grid scrolls inside about two rows (asked 2026-12-25: "img area scrollable and not that
+     high. Rm borders?") */
   .drop-what { margin-block-start: var(--eccm-s-2); }
   .pic-picker { margin-block-start: var(--eccm-s-4); }
   .pic-picker > summary { list-style: none; }
   .pic-picker > summary::-webkit-details-marker { display: none; }
   .pic-picker-body { display: grid; gap: var(--eccm-s-4); margin-block-start: var(--eccm-s-4); }
   .pic-search { max-inline-size: 30rem; }
-  .pic-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--eccm-s-4); }
+  .pic-grid { list-style: none; margin: 0; padding: 0; max-block-size: 22rem; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--eccm-s-4); }
   .pic-grid > li[hidden] { display: none; }
-  .pic-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--eccm-s-1); block-size: 100%; padding: var(--eccm-s-2); border: 1px solid var(--eccm-rule); cursor: pointer; }
-  .pic-tile:has(input:checked) { border-color: var(--eccm-ink); outline: 1px solid var(--eccm-ink); outline-offset: -2px; }
+  .pic-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--eccm-s-1); block-size: 100%; cursor: pointer; }
+  .pic-tile:has(input:checked) :is(img, .pic-none) { outline: 2px solid var(--eccm-ink); outline-offset: -2px; }
   .pic-tile:has(input:focus-visible) { outline: 2px solid var(--eccm-accent); outline-offset: 2px; }
   .form .pic-tile input { position: absolute; inset-block-start: var(--eccm-s-3); inset-inline-end: var(--eccm-s-3); inline-size: var(--eccm-s-6); block-size: var(--eccm-s-6); margin: 0; padding: 0; accent-color: var(--eccm-ink); }
   .pic-tile img, .pic-none { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; object-fit: cover; margin-block-end: var(--eccm-s-1); }
-  .pic-none { display: grid; place-items: center; border: 1px dashed var(--eccm-rule); font-size: var(--eccm-t-s); color: var(--eccm-ink-2); }
+  .pic-none { display: grid; place-items: center; background: var(--eccm-rule); font-size: var(--eccm-t-s); color: var(--eccm-ink-2); }
   /* a long file name is one line cut short, its whole in the tile's title; the titles that use it two lines at most */
   .pic-name { font-size: var(--eccm-t-s); line-height: var(--eccm-lh-meta); color: var(--eccm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pic-meta { font-size: var(--eccm-t-s); line-height: var(--eccm-lh-meta); color: var(--eccm-ink-2); }
